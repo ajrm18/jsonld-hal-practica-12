@@ -194,6 +194,9 @@ mismos campos, las 4 relaciones de la Semana 2 y su `method`, y agrega `coleccio
 | Dónde | `verificar-semantica` (10 comprobaciones) | Otras |
 |---|---|---|
 | Local (API en :3012, `postgres-p12`) | `.sh` **10 PASS** · `.ps1` **10 PASS** | lint limpio, 101/101 unitarias, 39/39 e2e (cobertura: 90.6 % de sentencias), `validar-jsonld.mjs` todo PASS con el contexto real de schema.org, `npm audit` 0 |
+| Clon limpio en `%TEMP%` (base vacía, seed incluido) | `.sh` **10 PASS** · `.ps1` **10 PASS** | `npm ci` desde cero, 101/101 unitarias, 39/39 e2e, `validar-jsonld.mjs` todo PASS |
+| CI (GitHub Actions) | `.sh` **10 PASS** | `npm audit --omit=dev` 0, 101/101, 39/39 (90.63 %), `validar-jsonld.mjs --sin-red` todo PASS |
+| Nube (Render + Neon) | _(tras el despliegue)_ | |
 
 ```powershell
 # local o nube (-SinRevocacion si curl.exe falla con CRYPT_E_NO_REVOCATION_CHECK)

@@ -41,9 +41,11 @@ Local: API en el puerto 3012, contenedor `postgres-p12` (5437). Fecha: 2026-12-0
 | 17 | Lint · unitarias · e2e | sin avisos · todo verde | limpio · **101/101** · **39/39** (cobertura: 90.6 % de sentencias, 65.4 % de ramas) |
 | 18 | `npm audit` | 0 | 0 (se aplicó `npm audit fix` a 2 paquetes de desarrollo heredados: `cross-spawn` 7.1.2 y `terser` 5.51.4) |
 
-Una ejecución de la e2e falló una vez, con la base recién creada y la primera compilación de
-ts-jest del archivo nuevo. Al repetirla, dos veces y también con la base recreada desde cero, dio
-39/39. Queda anotada como no reproducible (igual que P8-16).
+La e2e falló en 2 de 7 ejecuciones en este equipo, con 18 y 19 pruebas fallidas. Las dos veces
+fue la primera ejecución de la e2e justo después de trabajo pesado (`npm ci`, o las pruebas
+unitarias), con poca RAM libre: hubo momentos con unos 384 MB. Al repetirlas, con la base
+recreada desde cero, con la caché de Jest borrada y con cobertura, dio 39/39 las 5 veces. En el
+CI pasó a la primera. Queda anotada como no reproducible (igual que P8-16).
 
 ## 3. Correcciones y precisiones a la guía
 
@@ -205,4 +207,33 @@ Campo manual (lo completa Anthony: qué revisó, qué cambió y qué aprendió):
 
 ## 10. Clon limpio, CI y nube
 
-_(Se completa al terminar la Fase 2 y la Fase 3.)_
+### 10.1 Clon limpio en `%TEMP%` (fuera de `Downloads\1`, sin el `node_modules` compartido)
+
+| Paso | Resultado |
+|---|---|
+| `git clone https://github.com/ajrm18/jsonld-hal-practica-12` en `%TEMP%\p12-clon` (`c07e3c6`) | ok; `verificar-semantica.sh` llega con LF gracias a `.gitattributes` |
+| `npm ci` · lint · build | 581 paquetes · limpio · ok |
+| Unitarias | **101/101** |
+| e2e sobre una base nueva `productos_p12_clon_e2e` | **39/39** en 3 de 4 ejecuciones; la primera tuvo 18 fallos y no se pudo reproducir, ni con la caché de Jest borrada ni con cobertura (ver la sección 2) |
+| API del clon sobre una base **vacía** `productos_p12_clon` | la migración `DatosDemoSemana12` cargó los 3 productos (1 con categoría, 2 sin ella) |
+| `verificar-semantica.sh` / `.ps1` | **10 PASS / 10 PASS** |
+| `validar-jsonld.mjs` (contexto real de schema.org, productos 1 y 3) | todo PASS |
+
+### 10.2 CI de GitHub Actions (`.github/workflows/ci.yml`)
+
+Primera ejecución sobre `c07e3c6`: **success**
+(https://github.com/ajrm18/jsonld-hal-practica-12/actions/runs/47946411163).
+
+| Paso | Resultado |
+|---|---|
+| Entorno | `ubuntu-24.04`, Node 24, `postgres:16.15` de servicio |
+| `npm audit --omit=dev` | 0 vulnerabilidades |
+| Lint, build, unitarias | limpio, ok, **101/101** |
+| e2e con cobertura | **39/39**, 90.63 % de sentencias (umbral 85 %) |
+| Compatibilidad de esquemas (Semana 7) | ok |
+| API compilada arrancada + `validar-jsonld.mjs --sin-red` | todo PASS |
+| `verificar-semantica.sh` | **10 PASS, 0 FAIL** |
+
+### 10.3 Nube (Render + Neon)
+
+_(Se completa tras el despliegue.)_
