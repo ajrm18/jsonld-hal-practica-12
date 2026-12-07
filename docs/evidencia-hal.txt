@@ -1,0 +1,100 @@
+# Evidencia: HAL (Paso 4)
+# Local (http://localhost:3012). Fecha: 2026-12-07 18:22 -0500
+
+## 1. Detalle: cambio ADITIVO
+Antes (línea base, application/json):
+{"id":1,"nombre":"Teclado mecanico RGB","precio":55,"categoria":"electronica","_links":{"self":{"href":"/api/v1/productos/1","method":"GET"},"actualizar":{"href":"/api/v1/productos/1","method":"PUT"},"actualizarPrecio":{"href":"/api/v1/productos/1","method":"PATCH"},"eliminar":{"href":"/api/v1/productos/1","method":"DELETE"}}}
+
+Ahora (application/hal+json):
+> curl.exe -s "http://localhost:3012/api/v1/productos/1"   (formateado)
+{
+  "id": 1,
+  "nombre": "Teclado mecanico RGB",
+  "precio": 55,
+  "categoria": "electronica",
+  "_links": {
+    "self": {
+      "href": "http://localhost:3012/api/v1/productos/1",
+      "method": "GET"
+    },
+    "coleccion": {
+      "href": "http://localhost:3012/api/v1/productos"
+    },
+    "ld+json": {
+      "href": "http://localhost:3012/api/v1/productos/1/ld+json",
+      "type": "application/ld+json",
+      "title": "Representación schema.org/Product (JSON-LD)"
+    },
+    "canonico": {
+      "href": "http://localhost:3012/api/v1/productos/1/canonico",
+      "title": "Modelo canónico"
+    },
+    "actualizar": {
+      "href": "http://localhost:3012/api/v1/productos/1",
+      "method": "PUT"
+    },
+    "actualizarPrecio": {
+      "href": "http://localhost:3012/api/v1/productos/1",
+      "method": "PATCH"
+    },
+    "eliminar": {
+      "href": "http://localhost:3012/api/v1/productos/1",
+      "method": "DELETE"
+    }
+  }
+}
+
+Comparación de claves (node):
+  campos de antes:            id, nombre, precio, categoria, _links
+  campos de antes que faltan: ninguno
+  valores de antes cambiados: ninguno
+  relaciones _links de antes: self, actualizar, actualizarPrecio, eliminar
+  relaciones que faltan:      ninguna
+  method de cada relación:    igual
+  relaciones nuevas:          coleccion, ld+json, canonico
+  href: antes relativo (/api/v1/productos/1), ahora absoluto (http://localhost:3012/api/v1/productos/1); resuelven a la misma ruta: true
+
+Un cliente que leía id, nombre, precio, categoria o _links.self.href sigue funcionando (si resolvía el href relativo contra la URL base, ahora recibe esa misma URL ya resuelta).
+
+## 2. Colección: cambio INCOMPATIBLE
+Antes: un array JSON [ {...}, {...} ]. Ahora: objeto HAL con _embedded.productos. Un cliente que hacía body.map(...) o body.length se rompe.
+Por eso se actualizaron (sin borrarlas) las pruebas e2e heredadas que leían el array: test/app.e2e-spec.ts, prueba '?nombre= busca % y _ de forma literal (P3-12)'.
+
+> curl.exe -s -i "http://localhost:3012/api/v1/productos"
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/hal+json; charset=utf-8
+Content-Length: 529
+
+{"_links":{"self":{"href":"http://localhost:3012/api/v1/productos"}},"_embedded":{"productos":[{"id":1,"nombre":"Teclado mecanico RGB","precio":55,"categoria":"electronica","_links":{"self":{"href":"http://localhost:3012/api/v1/productos/1"}}},{"id":2,"nombre":"Mouse inalambrico","precio":19.5,"categoria":null,"_links":{"self":{"href":"http://localhost:3012/api/v1/productos/2"}}},{"id":3,"nombre":"Monitor 24","precio":129.99,"categoria":null,"_links":{"self":{"href":"http://localhost:3012/api/v1/productos/3"}}}]},"total":3}
+
+
+Con filtro, el self conserva ?nombre=:
+> curl.exe -s -i "http://localhost:3012/api/v1/productos?nombre=mouse"
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/hal+json; charset=utf-8
+Content-Length: 259
+
+{"_links":{"self":{"href":"http://localhost:3012/api/v1/productos?nombre=mouse"}},"_embedded":{"productos":[{"id":2,"nombre":"Mouse inalambrico","precio":19.5,"categoria":null,"_links":{"self":{"href":"http://localhost:3012/api/v1/productos/2"}}}]},"total":1}
+
+
+## 3. Los errores siguen en application/json (no hal+json)
+> curl.exe -s -i "http://localhost:3012/api/v1/productos/999999"
+HTTP/1.1 404 Not Found
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 76
+
+{"message":"Producto 999999 no existe","error":"Not Found","statusCode":404}
+
+
+> curl.exe -s -i "http://localhost:3012/api/v1/productos/0"
+HTTP/1.1 400 Bad Request
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 98
+
+{"message":"El id debe ser un entero entre 1 y 2147483647","error":"Bad Request","statusCode":400}
+
+

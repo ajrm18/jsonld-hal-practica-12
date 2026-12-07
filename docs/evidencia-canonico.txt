@@ -1,0 +1,30 @@
+# Evidencia: modelo canónico (Paso 6)
+# Local (http://localhost:3012). Fecha: 2026-12-07 18:22 -0500
+
+> curl.exe -s -i "http://localhost:3012/api/v1/productos/1/canonico"
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 134
+
+{"identificador":"1","denominacion":"Teclado mecanico RGB","valorMonetario":{"monto":55,"moneda":"USD"},"clasificacion":"electronica"}
+
+
+> curl.exe -s -i "http://localhost:3012/api/v1/productos/2/canonico"
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 103
+
+{"identificador":"2","denominacion":"Mouse inalambrico","valorMonetario":{"monto":19.5,"moneda":"USD"}}
+
+
+> curl.exe -s -i "http://localhost:3012/api/v1/productos/999999/canonico"
+HTTP/1.1 404 Not Found
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 76
+
+{"message":"Producto 999999 no existe","error":"Not Found","statusCode":404}
+
+

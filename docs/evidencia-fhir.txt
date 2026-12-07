@@ -1,0 +1,60 @@
+# Evidencia: recurso estilo FHIR R4 Medication (Paso 5, reto)
+# Local (http://localhost:3012). Fecha: 2026-12-07 18:22 -0500
+
+> curl.exe -s -i "http://localhost:3012/api/v1/medicamentos/med-001"
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/fhir+json; charset=utf-8
+Content-Length: 98
+
+{"resourceType":"Medication","id":"med-001","code":{"text":"Paracetamol 500mg"},"status":"active"}
+
+
+> curl.exe -s -i "http://localhost:3012/api/v1/medicamentos/med-002"
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/fhir+json; charset=utf-8
+Content-Length: 99
+
+{"resourceType":"Medication","id":"med-002","code":{"text":"Ibuprofeno 400mg"},"status":"inactive"}
+
+
+## Inexistente -> 404 OperationOutcome (filtro solo del controlador)
+> curl.exe -s -i "http://localhost:3012/api/v1/medicamentos/med-999"
+HTTP/1.1 404 Not Found
+X-Content-Type-Options: nosniff
+Content-Type: application/fhir+json; charset=utf-8
+Content-Length: 130
+
+{"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"not-found","diagnostics":"Medication/med-999 no existe"}]}
+
+
+## Id con formato no FHIR -> 400 OperationOutcome code invalid (sin ParseIntPipe)
+> curl.exe -s -i "http://localhost:3012/api/v1/medicamentos/med_001"
+HTTP/1.1 400 Bad Request
+X-Content-Type-Options: nosniff
+Content-Type: application/fhir+json; charset=utf-8
+Content-Length: 182
+
+{"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"invalid","diagnostics":"El id no cumple el formato FHIR: de 1 a 64 caracteres A-Z, a-z, 0-9, \"-\" o \".\""}]}
+
+
+> curl.exe -s -i "http://localhost:3012/api/v1/medicamentos/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+HTTP/1.1 400 Bad Request
+X-Content-Type-Options: nosniff
+Content-Type: application/fhir+json; charset=utf-8
+Content-Length: 182
+
+{"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"invalid","diagnostics":"El id no cumple el formato FHIR: de 1 a 64 caracteres A-Z, a-z, 0-9, \"-\" o \".\""}]}
+
+
+## El resto de la API conserva su formato de error (el filtro no es global)
+> curl.exe -s -i "http://localhost:3012/api/v1/productos/999999"
+HTTP/1.1 404 Not Found
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 76
+
+{"message":"Producto 999999 no existe","error":"Not Found","statusCode":404}
+
+

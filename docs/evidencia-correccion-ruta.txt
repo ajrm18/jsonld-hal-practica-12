@@ -1,0 +1,39 @@
+# Evidencia: corrección de la ruta ':id/ld+json' (Paso 2)
+# Fecha: 2026-12-07 18:22 -0500
+
+## 1. Ruta literal de la guía: @Get(':id/ld+json')
+Se agregó temporalmente al controlador, se compiló y se arrancó la API (NestJS 12.0.3, Express 5.3.0, path-to-regexp 8.4.2).
+Resultado: la API NO arranca (código de salida 1). Log:
+
+[Nest] - 07/12/2026, 17:51:53   ERROR [LegacyRouteConverter] Unsupported route path: "/api/v1/productos/:id/ld+json". In previous versions, the symbols ?, *, and + were used to denote optional or repeating path parameters. The latest version of "path-to-regexp" now requires the use of named parameters. For example, instead of using a route like /users/* to capture all routes starting with "/users", you should use /users/*path. For more details, refer to the migration guide.
+[Nest] - 07/12/2026, 17:51:53   ERROR [Bootstrap] No se pudo arrancar la API: Unexpected + at index 24: /api/v1/productos/:id/ld+json; visit https://git.new/pathToRegexpError for info
+
+Motivo: en path-to-regexp v8 el '+' es un carácter reservado (antes significaba 'uno o más').
+
+## 2. Corrección: @Get(':id/ld\\+json') (el '+' escapado)
+La URL pública es la misma: /api/v1/productos/{id}/ld+json
+
+> curl.exe -s -i "http://localhost:3012/api/v1/productos/1/ld+json"
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/ld+json; charset=utf-8
+Content-Length: 231
+
+{"@context":"https://schema.org","@type":"Product","@id":"http://localhost:3012/api/v1/productos/1","productID":"1","name":"Teclado mecanico RGB","category":"electronica","offers":{"@type":"Offer","price":55,"priceCurrency":"USD"}}
+
+
+## 3. Swagger documenta la ruta sin la barra invertida
+> GET /api/docs-json -> paths:
+  /api/v1/health
+  /api/v1/productos
+  /api/v1/productos/{id}/ld+json
+  /api/v1/productos/{id}/jsonld
+  /api/v1/productos/{id}/canonico
+  /api/v1/productos/{id}
+  /api/v1/medicamentos/{id}
+
+## 4. Por qué existe también el alias /productos/{id}/jsonld
+Si un cliente codifica el '+' como %2B, Express compara la ruta sin decodificar y responde 404:
+> curl.exe -s -o NUL -w "%{http_code}" "http://localhost:3012/api/v1/productos/1/ld%2Bjson"  ->  404
+> curl.exe -s -o NUL -w "%{http_code}" "http://localhost:3012/api/v1/productos/1/jsonld"     ->  200
+El alias da la misma respuesta (Content-Type application/ld+json) sin caracteres especiales.

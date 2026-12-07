@@ -1,0 +1,33 @@
+# Evidencia: línea base (Paso 0)
+# Copia sin cambios de nestjs-productos-api (apisemana2) en el commit 1a24040, antes de tocar el código.
+# Local: API en :3012, postgres-p12 (:5437), base productos_p12 con 3 productos creados por POST.
+# Fecha: 2026-12-07 18:22 -0500
+
+GET /api/v1/productos devuelve un ARRAY JSON (application/json). La Semana 12 lo cambia a una colección HAL.
+
+> curl.exe -s -i http://localhost:3012/api/v1/productos
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 213
+
+[{"id":1,"nombre":"Teclado mecanico RGB","precio":55,"categoria":"electronica"},{"id":2,"nombre":"Mouse inalambrico","precio":19.5,"categoria":null},{"id":3,"nombre":"Monitor 24","precio":129.99,"categoria":null}]
+
+
+> curl.exe -s -i http://localhost:3012/api/v1/productos/1
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 328
+
+{"id":1,"nombre":"Teclado mecanico RGB","precio":55,"categoria":"electronica","_links":{"self":{"href":"/api/v1/productos/1","method":"GET"},"actualizar":{"href":"/api/v1/productos/1","method":"PUT"},"actualizarPrecio":{"href":"/api/v1/productos/1","method":"PATCH"},"eliminar":{"href":"/api/v1/productos/1","method":"DELETE"}}}
+
+
+> curl.exe -s -i http://localhost:3012/api/v1/productos/999999
+HTTP/1.1 404 Not Found
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 76
+
+{"message":"Producto 999999 no existe","error":"Not Found","statusCode":404}
+
