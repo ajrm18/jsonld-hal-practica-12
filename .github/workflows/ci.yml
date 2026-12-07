@@ -1,0 +1,108 @@
+name: CI
+
+# Semana 12: lint, build, pruebas unitarias y e2e (PostgreSQL real), y además la API arrancada
+# de verdad: expansión JSON-LD (scripts/validar-jsonld.mjs) y las 10 comprobaciones de
+# scripts/verificar-semantica.sh. Render despliega solo con este workflow en verde (checksPass).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: nestjs-productos-api
+
+    services:
+      postgres:
+        # Versión de parche fija (P10-08 / P11-06): la misma que postgres-p12 en local.
+        image: postgres:16.15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: productos_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/productos_db
+      NODE_ENV: test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: nestjs-productos-api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Auditoría de dependencias de producción
+        run: npm audit --omit=dev
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test -- --runInBand
+
+      - name: E2E tests (PostgreSQL real) con umbral de cobertura
+        run: npm run test:e2e:cov -- --runInBand
+
+      - name: Compatibilidad de esquemas (Semana 7)
+        run: |
+          node check-compatibility.js src/productos/schemas/producto.schema.json src/productos/schemas/producto.schema.v2.json | grep -q '"compatible": true'
+          node check-compatibility.js src/productos/schemas/producto.schema.v2.json src/productos/schemas/producto.schema.v3-breaking.json | grep -q '"compatible": false'
+
+      # Arranca la API compilada (la migración de datos de demostración carga 3 productos en la
+      # base vacía). Si la ruta ':id/ld+json' volviera sin escapar, la API no arrancaría aquí.
+      - name: Arrancar la API
+        env:
+          NODE_ENV: development
+          PORT: '3000'
+        run: |
+          node dist/main > api.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:3000/api/v1/health > /dev/null && exit 0
+            sleep 1
+          done
+          cat api.log
+          exit 1
+
+      - name: Expansión JSON-LD (contexto local con el mismo @vocab, sin depender de schema.org)
+        run: node scripts/validar-jsonld.mjs --sin-red http://localhost:3000/api/v1/productos/1/ld+json http://localhost:3000/api/v1/productos/2/jsonld
+
+      - name: Verificación semántica (10 comprobaciones)
+        working-directory: .
+        run: bash scripts/verificar-semantica.sh http://localhost:3000
+
+      - name: Log de la API si algo falló
+        if: failure()
+        run: cat api.log || true

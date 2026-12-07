@@ -1,0 +1,28 @@
+# Blueprint de Render - Practica 12 (Semana 12: JSON-LD, HAL, FHIR y modelo canonico).
+# autoDeployTrigger: checksPass -> Render solo despliega cuando el CI de GitHub Actions esta en verde.
+# DATABASE_URL va con sync: false: Render la pide al crear el Blueprint y no queda en el repositorio.
+services:
+  - type: web
+    name: ajrm18-p12-semantica-api
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: nestjs-productos-api
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Misma version mayor que el CI (.github/workflows/ci.yml) y que engines.
+      - key: NODE_VERSION
+        value: "24"
+      # URL publica para el @id de JSON-LD y los href de HAL. Si se borra, la API usa el
+      # protocolo y el host de la peticion (con trust proxy, https detras del proxy de Render).
+      - key: PUBLIC_BASE_URL
+        value: https://ajrm18-p12-semantica-api.onrender.com
+      # Neon, base practica-12 (con ?sslmode=require); en produccion synchronize esta apagado y el
+      # esquema y los 3 productos de demostracion se crean con las migraciones (migrationsRun).
+      - key: DATABASE_URL
+        sync: false

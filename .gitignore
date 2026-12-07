@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+coverage-e2e/
+*.tsbuildinfo
+*.log
+
+# Secretos: nunca se versionan (DATABASE_URL)
+.env
+.env.*
+!.env.example
