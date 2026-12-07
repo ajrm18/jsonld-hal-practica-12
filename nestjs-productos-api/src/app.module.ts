@@ -3,7 +3,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { ProductosModule } from './productos/productos.module';
+import { MedicamentosModule } from './medicamentos/medicamentos.module';
 import { ProductosCategoria1763150000000 } from './migrations/1763150000000-ProductosCategoria';
+import { DatosDemoSemana121765100000000 } from './migrations/1765100000000-DatosDemoSemana12';
 import { CorrelationIdMiddleware } from './common/correlation-id.middleware';
 
 @Module({
@@ -24,7 +26,7 @@ import { CorrelationIdMiddleware } from './common/correlation-id.middleware';
           autoLoadEntities: true,
           // En produccion el esquema solo cambia por migraciones (fallo recurrente R18).
           synchronize: !produccion,
-          migrations: [ProductosCategoria1763150000000],
+          migrations: [ProductosCategoria1763150000000, DatosDemoSemana121765100000000],
           migrationsRun: true,
           ssl:
             produccion || config.get<string>('DB_SSL') === 'true'
@@ -35,6 +37,7 @@ import { CorrelationIdMiddleware } from './common/correlation-id.middleware';
       },
     }),
     ProductosModule,
+    MedicamentosModule,
   ],
   controllers: [AppController],
 })

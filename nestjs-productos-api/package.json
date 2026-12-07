@@ -19,7 +19,8 @@
     "test:debug": "node --inspect-brk --experimental-vm-modules -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "test:e2e:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json --coverage",
-    "check:compat": "node check-compatibility.js"
+    "check:compat": "node check-compatibility.js",
+    "validar:jsonld": "node scripts/validar-jsonld.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -46,6 +47,7 @@
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
     "jest": "^30.0.0",
+    "jsonld": "^9.0.0",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",

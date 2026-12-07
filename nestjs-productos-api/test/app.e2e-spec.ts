@@ -7,6 +7,12 @@ import { configurarApp } from './../src/configurar-app';
 
 const BASE = '/api/v1/productos';
 
+type Embebido = { id: number; nombre: string };
+/** Semana 12: GET /productos devuelve una colección HAL; los productos están en _embedded.productos. */
+const embebidos = (body: { _embedded: { productos: Embebido[] } }): Embebido[] => body._embedded.productos;
+/** Semana 12: los href de HAL son absolutos; se compara la ruta, que no depende del host del test. */
+const ruta = (href: string): string => new URL(href).pathname;
+
 describe('API de productos (e2e, PostgreSQL real)', () => {
   let app: INestApplication<App>;
   const creados: number[] = [];
@@ -54,13 +60,21 @@ describe('API de productos (e2e, PostgreSQL real)', () => {
       creados.push(res.body.id);
       const leido = await request(app.getHttpServer()).get(`${BASE}/${res.body.id}`).expect(200);
       expect(leido.body.categoria).toBe('electronica');
-      // P2-04: enlaces HATEOAS del GET por id.
-      expect(leido.body._links).toEqual({
-        self: { href: `${BASE}/${res.body.id}`, method: 'GET' },
-        actualizar: { href: `${BASE}/${res.body.id}`, method: 'PUT' },
-        actualizarPrecio: { href: `${BASE}/${res.body.id}`, method: 'PATCH' },
-        eliminar: { href: `${BASE}/${res.body.id}`, method: 'DELETE' },
-      });
+      // P2-04: enlaces HATEOAS del GET por id. Semana 12: siguen las 4 relaciones con su method
+      // (cambio aditivo); el href pasa de relativo a absoluto y resuelve a la misma ruta.
+      const enlaces = leido.body._links as Record<string, { href: string; method?: string }>;
+      const esperado = `${BASE}/${res.body.id}`;
+      expect(
+        ['self', 'actualizar', 'actualizarPrecio', 'eliminar'].map((rel) => [
+          ruta(enlaces[rel].href),
+          enlaces[rel].method,
+        ]),
+      ).toEqual([
+        [esperado, 'GET'],
+        [esperado, 'PUT'],
+        [esperado, 'PATCH'],
+        [esperado, 'DELETE'],
+      ]);
     });
 
     it('precio con 3 decimales -> 201 y la respuesta coincide con lo guardado (P8-03)', async () => {
@@ -134,11 +148,12 @@ describe('API de productos (e2e, PostgreSQL real)', () => {
         .expect(201);
       creados.push(creado.body.id);
       const conPorcentaje = await request(app.getHttpServer()).get(BASE).query({ nombre: '100%' }).expect(200);
-      expect(conPorcentaje.body.map((p: { id: number }) => p.id)).toContain(creado.body.id);
+      // Semana 12: la colección es HAL; los productos se leen de _embedded.productos.
+      expect(embebidos(conPorcentaje.body).map((p) => p.id)).toContain(creado.body.id);
       const soloComodin = await request(app.getHttpServer()).get(BASE).query({ nombre: '%' }).expect(200);
-      expect(soloComodin.body.every((p: { nombre: string }) => p.nombre.includes('%'))).toBe(true);
+      expect(embebidos(soloComodin.body).every((p) => p.nombre.includes('%'))).toBe(true);
       const guionBajo = await request(app.getHttpServer()).get(BASE).query({ nombre: '_' }).expect(200);
-      expect(guionBajo.body.every((p: { nombre: string }) => p.nombre.includes('_'))).toBe(true);
+      expect(embebidos(guionBajo.body).every((p) => p.nombre.includes('_'))).toBe(true);
     });
 
     it('PATCH con precio gigante -> 400', async () => {

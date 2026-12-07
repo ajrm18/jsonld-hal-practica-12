@@ -57,6 +57,12 @@ export class ErroresBaseDatosFilter extends BaseExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
     const codigo = codigoDe(error);
 
+    // Semana 12: @Header('Content-Type', 'application/ld+json' | 'application/hal+json') se aplica
+    // antes de ejecutar el handler, así que un 404 saldría etiquetado como JSON-LD o HAL. Los
+    // errores conservan application/json: se quita el tipo puesto por la ruta y res.json lo repone.
+    const respuesta = host.switchToHttp().getResponse<Response>();
+    if (!respuesta.headersSent) respuesta.removeHeader('Content-Type');
+
     if (esErrorDeConexion(error)) {
       const res = host.switchToHttp().getResponse<Response>();
       this.logger.error(`Base de datos no disponible (${codigo ?? 'sin-codigo'})`);

@@ -25,8 +25,12 @@ export function configurarApp(app: INestApplication): void {
   // Sin X-Powered-By y con nosniff (fallo recurrente R11).
   const express = app.getHttpAdapter().getInstance() as {
     disable: (setting: string) => void;
+    set: (setting: string, valor: unknown) => void;
   };
   express.disable('x-powered-by');
+  // Semana 12: Render termina TLS en su proxy; confiar en 1 salto hace que req.protocol lea
+  // X-Forwarded-Proto y las URIs absolutas (@id de JSON-LD, href de HAL) salgan con https.
+  express.set('trust proxy', 1);
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     next();

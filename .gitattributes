@@ -1,0 +1,2 @@
+# Los scripts de Bash deben quedar con LF tambien al clonar en Windows (core.autocrlf=true).
+*.sh text eol=lf
